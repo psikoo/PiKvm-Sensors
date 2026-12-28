@@ -1,9 +1,0 @@
---- a/etc/kvmd/nginx/kvmd.ctx-server.conf
-+++ b/etc/kvmd/nginx/kvmd.ctx-server.conf
-@@ -120,5 +120,6 @@
- location /api/ {
-         proxy_pass http://kvmd/;
-         include /etc/kvmd/nginx/loc-proxy.conf;
-         auth_request off;
- }
-+include /etc/kvmd/nginx/loc-sensors.conf;
