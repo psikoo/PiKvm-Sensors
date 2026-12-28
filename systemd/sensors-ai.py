@@ -65,6 +65,8 @@ def main():
     hits = 0
     last_fired = 0.0
 
+    print(f"Starting local AI", flush=True)
+
     while True:
         try:
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
