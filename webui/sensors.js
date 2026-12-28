@@ -12,7 +12,7 @@
   sensorDropdown.className = "left";
   sensorDropdown.id = "sensor-dropdown";
   sensorDropdown.innerHTML = `
-    <div class="menu-item menu-button" href="#">
+    <div class="menu-item menu-button" id="sensor-button" href="#">
       <img class="led-gray" src="../share/svg/led-beacon.svg">
       <span>Sensors</span>
     </div>
@@ -29,15 +29,16 @@
   // Add sensorDropdown after the back button
   navbar.insertBefore(sensorDropdown, backButton.nextSibling);
   // Create selectors for the menu
-  const button = sensorDropdown.querySelector(".menu-button");
-  const menu = sensorDropdown.querySelector(".sensor-menu");
+  const button = sensorDropdown.querySelector("#sensor-button");
+  const menu = sensorDropdown.querySelector("#sensor-menu");
   const status = sensorDropdown.querySelector("#sensor-status");
   const kvBody = sensorDropdown.querySelector("#sensor-kv-body");
   // Add menu event listeners
   function setMenuOpen(open) {
     sensorDropdown.classList.toggle("open", open);
+    button.classList.toggle("menu-button-pressed", open);
     menu.classList.toggle("hidden", !open);
-    button.classList.toggle("menu-button-open", open);
+    menu.classList.toggle("menu-active", open);
   }
   button.addEventListener("click", (e) => {
     e.preventDefault();
@@ -46,16 +47,16 @@
     document.querySelectorAll("#navbar .menu:not(.hidden)").forEach((m) => {
       if (m !== menu) m.classList.add("hidden");
     });
-    document.querySelectorAll("#navbar .menu-button-open").forEach((b) => {
-      if (b !== button) b.classList.remove("menu-button-open");
+    document.querySelectorAll("#navbar .menu-button-pressed").forEach((b) => {
+      if (b !== button) b.classList.remove("menu-button-pressed");
     });
     // Close if open, open if closed
     setMenuOpen(menu.classList.contains("hidden"));
   });
   // Close menu if clicked outside the menu
-  // document.addEventListener("click", (e) => {
-  //   if (!sensorDropdown.contains(e.target)) { setMenuOpen(false); }
-  // });
+  document.addEventListener("click", (e) => {
+    if (!sensorDropdown.contains(e.target)) { setMenuOpen(false); }
+  });
   // Close menu on escape
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { setMenuOpen(false); }
