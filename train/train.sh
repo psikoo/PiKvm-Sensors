@@ -1,7 +1,7 @@
-(for i in $(seq 1 600); do
+(for i in $(seq 1 60); do
     cat /run/arduino-sensors.json
     echo ""
-    sleep 5
+    sleep 1
 done) > sensor_samples.json
 
 python3 train.py
