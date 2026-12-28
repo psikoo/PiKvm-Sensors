@@ -35,10 +35,14 @@
   const kvBody = sensorDropdown.querySelector("#sensor-kv-body");
   // Add menu event listeners
   function setMenuOpen(open) {
-    sensorDropdown.classList.toggle("open", open);
     menu.classList.toggle("hidden", !open);
     button.classList.toggle("menu-button-open", open);
   }
+  ["pointerdown", "mousedown"].forEach((evt) => {
+    button.addEventListener(evt, (e) => {
+      e.stopPropagation();
+    });
+  });
   button.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -52,23 +56,24 @@
     // Close if open, open if closed
     setMenuOpen(menu.classList.contains("hidden"));
   });
-  // Close menu if clicked outside the menu
-  document.addEventListener("click", (e) => {
-    if (!sensorDropdown.contains(e.target)) { setMenuOpen(false); }
+  // Close menu if pressed/clicked outside the dropdown
+  document.addEventListener("pointerdown", (e) => {
+    const path = e.composedPath ? e.composedPath() : [];
+    const inside = path.includes(sensorDropdown) || sensorDropdown.contains(e.target);
+    if (!inside) setMenuOpen(false);
   });
   // Close menu on escape
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { setMenuOpen(false); }
+    if (e.key === "Escape") setMenuOpen(false);
   });
-
-  // Custom formating table
-  // Must have label, can either have foramter or unit
+  // Custom formatting table
+  // Must have label, can either have formatter or unit
   const FORMATS = {
     temperature: { label: "Temperature", unit: "°C" },
     humidity: { label: "Humidity", unit: "%" },
     potentiometer: { label: "Potentiometer" },
-    ms: { label: "Uptime", formater: formatUptime },
-    acceleration: { label: "Acceleration", formater: formatAccel }
+    ms: { label: "Uptime", formatter: formatUptime },
+    acceleration: { label: "Acceleration", formatter: formatAccel },
   };
 
   function formatAccel(accel) {
@@ -98,7 +103,7 @@
         return `${value} ${format.unit}`;
       }
     }
-    if (typeof value === "object") {
+    if (value !== null && typeof value === "object") {
       if (Array.isArray(value)) return value.join(", ");
       return Object.entries(value).map(([k, v]) => `${k}: ${typeof v === "number" ? v.toFixed(3) : v}`).join(", ");
     }
@@ -110,7 +115,7 @@
       const tr = document.createElement("tr");
 
       const tdLabel = document.createElement("td");
-      tdLabel.textContent = FORMATS[key]? FORMATS[key].label : humanizeKey(key);
+      tdLabel.textContent = FORMATS[key] ? FORMATS[key].label : humanizeKey(key);
 
       const tdValue = document.createElement("td");
       tdValue.className = "value";
@@ -123,7 +128,7 @@
     kvBody.replaceChildren(...rows);
   }
 
-  // fetch data from local API
+  // Fetch data from local API
   async function poll() {
     try {
       const res = await fetch("/api/custom/sensors", { cache: "no-store", credentials: "same-origin" });
