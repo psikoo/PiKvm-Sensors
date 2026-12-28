@@ -30,7 +30,7 @@
   navbar.insertBefore(sensorDropdown, backButton.nextSibling);
   // Create selectors for the menu
   const button = sensorDropdown.querySelector(".menu-button");
-  const menu = sensorDropdown.querySelector(".menu");
+  const menu = sensorDropdown.querySelector(".sensor-menu");
   const status = sensorDropdown.querySelector("#sensor-status");
   const kvBody = sensorDropdown.querySelector("#sensor-kv-body");
   // Add menu event listeners
@@ -53,9 +53,9 @@
     setMenuOpen(menu.classList.contains("hidden"));
   });
   // Close menu if clicked outside the menu
-  document.addEventListener("click", (e) => {
-    if (!sensorDropdown.contains(e.target)) { setMenuOpen(false); }
-  });
+  // document.addEventListener("click", (e) => {
+  //   if (!sensorDropdown.contains(e.target)) { setMenuOpen(false); }
+  // });
   // Close menu on escape
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") { setMenuOpen(false); }
