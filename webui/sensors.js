@@ -35,6 +35,7 @@
   const kvBody = sensorDropdown.querySelector("#sensor-kv-body");
   // Add menu event listeners
   function setMenuOpen(open) {
+    sensorDropdown.classList.toggle("open", open);
     menu.classList.toggle("hidden", !open);
     button.classList.toggle("menu-button-open", open);
   }
