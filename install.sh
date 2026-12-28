@@ -37,9 +37,9 @@ echo "Installed /etc/kvmd/nginx/kvmd.ctx-server.conf"
 
 systemctl daemon-reload
 systemctl enable --now sensors-reader.service
-systemctl reload --now sensors-reader.service
+systemctl restart --now sensors-reader.service
 systemctl enable --now sensors-api.service
-systemctl reload --now sensors-api.service
+systemctl restart --now sensors-api.service
 systemctl enable --now sensors-ai.service
-systemctl reload --now sensors-ai.service
+systemctl restart --now sensors-ai.service
 systemctl reload kvmd-nginx.service
