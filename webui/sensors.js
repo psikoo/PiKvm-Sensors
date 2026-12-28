@@ -16,7 +16,7 @@
       <img class="led-gray" src="../share/svg/led-beacon.svg">
       <span>Sensors</span>
     </div>
-    <div class="hidden menu" id="sensor-menu" tabindex="-1">
+    <div class="hidden menu" id="sensor-menu" tabindex="-1" style="">
       <div class="text" id="sensor-status-row" style="padding-bottom: 6px;">
         <b id="sensor-status">Loading...</b>
       </div>
@@ -33,11 +33,29 @@
   const menu = sensorDropdown.querySelector(".menu");
   const status = sensorDropdown.querySelector("#sensor-status");
   const kvBody = sensorDropdown.querySelector("#sensor-kv-body");
-  // Add menu event listeners
+
+  function positionMenu() {
+    const rect = button.getBoundingClientRect();
+    const menuWidth = menu.offsetWidth || 240;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.right = "auto";
+  }
+
   function setMenuOpen(open) {
     menu.classList.toggle("hidden", !open);
-    button.classList.toggle("menu-button-open", open);
+    button.classList.toggle("menu-button-pressed", open);
+    button.classList.remove("menu-button-open");
+
+    if (open) {
+      positionMenu();
+    } else {
+      menu.style.left = "";
+      menu.style.right = "";
+    }
   }
+
+  // Stop host navbar pointer/mouse handlers from interfering with the toggle
   ["pointerdown", "mousedown"].forEach((evt) => {
     button.addEventListener(evt, (e) => {
       e.stopPropagation();
@@ -46,12 +64,16 @@
   button.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    // Close other navbar menus
+    // Close other navbar menus using PiKVM's pressed class
     document.querySelectorAll("#navbar .menu:not(.hidden)").forEach((m) => {
-      if (m !== menu) m.classList.add("hidden");
+      if (m !== menu) {
+        m.classList.add("hidden");
+        m.style.left = "";
+        m.style.right = "";
+      }
     });
-    document.querySelectorAll("#navbar .menu-button-open").forEach((b) => {
-      if (b !== button) b.classList.remove("menu-button-open");
+    document.querySelectorAll("#navbar .menu-button-pressed").forEach((b) => {
+      if (b !== button) b.classList.remove("menu-button-pressed");
     });
     // Close if open, open if closed
     setMenuOpen(menu.classList.contains("hidden"));
@@ -66,6 +88,11 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setMenuOpen(false);
   });
+  // Keep left-side dropdown aligned on resize while open
+  window.addEventListener("resize", () => {
+    if (!menu.classList.contains("hidden")) positionMenu();
+  });
+
   // Custom formatting table
   // Must have label, can either have formatter or unit
   const FORMATS = {
