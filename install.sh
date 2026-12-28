@@ -32,6 +32,4 @@ echo "Installed /etc/kvmd/sensors.js"
 install -D -o root -g root -m 644 ./webui/loc-sensors.conf /etc/kvmd/nginx/loc-sensors.conf
 echo "Installed /etc/kvmd/nginx/loc-sensors.conf"
 
-for p in ./other/01-sub-filter.patch ./other/02-loc-sensors.patch; do
-  patch -p3 -N -r - "/etc/kvmd/nginx/kvmd.ctx-server.conf" < "$p" || true
-done
+patch -p3 -N -r - "/etc/kvmd/nginx/kvmd.ctx-server.conf" < ./other/nginx.patch || true
