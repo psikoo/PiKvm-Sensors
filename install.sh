@@ -39,3 +39,4 @@ systemctl daemon-reload
 systemctl enable --now sensors-reader.service
 systemctl enable --now sensors-api.service
 systemctl enable --now sensors-ai.service
+systemctl reload kvmd-nginx.service
