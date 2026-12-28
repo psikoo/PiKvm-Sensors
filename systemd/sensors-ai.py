@@ -6,7 +6,7 @@ import time
 import urllib.parse
 import urllib.request
 
-CONFIG_PATH = "/etc/kvmd/arduino-sensors-ai.json"
+CONFIG_PATH = "/etc/kvmd/sensors-rules.json"
 KVMD_USER = os.environ.get("KVMD_USER")
 KVMD_PASS = os.environ.get("KVMD_PASS")
 
