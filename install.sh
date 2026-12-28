@@ -29,7 +29,13 @@ echo "Installed /etc/kvmd/sensors-rules.json"
 install -D -o root -g root -m 644 ./webui/sensors.js /etc/kvmd/sensors.js
 echo "Installed /etc/kvmd/sensors.js"
 
-install -D -o root -g root -m 644 ./webui/loc-sensors.conf /etc/kvmd/nginx/loc-sensors.conf
+install -D -o root -g root -m 644 ./other/loc-sensors.conf /etc/kvmd/nginx/loc-sensors.conf
 echo "Installed /etc/kvmd/nginx/loc-sensors.conf"
 
-patch -p3 -N -r - "/etc/kvmd/nginx/kvmd.ctx-server.conf" < ./other/nginx.patch || true
+install -D -o root -g root -m 644 ./other/kvmd.ctx-server.conf /etc/kvmd/nginx/kvmd.ctx-server.conf
+echo "Installed /etc/kvmd/nginx/kvmd.ctx-server.conf"
+
+systemctl daemon-reload
+systemctl enable --now sensors-reader.service
+systemctl enable --now sensors-api.service
+systemctl enable --now sensors-ai.service
