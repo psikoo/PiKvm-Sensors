@@ -1,0 +1,8 @@
+{
+  "rules": [
+    { "field": "temperature", "op": ">=", "value": 30.0 },
+    { "field": "humidity", "op": ">=", "value": 90.0 },
+    { "field": "button", "op": "==", "value": 1 },
+    { "field": "potenciometer", "op": ">", "value": 1000 }
+  ]
+}

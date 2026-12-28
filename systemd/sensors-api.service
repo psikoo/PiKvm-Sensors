@@ -1,0 +1,12 @@
+[Unit]
+Description=API
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/sensors/sensors-api.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
