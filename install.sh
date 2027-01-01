@@ -38,7 +38,7 @@ ins ./systemd/sensors-thinkspeak.py /opt/sensors/sensors-thinkspeak.py
 ins ./systemd/sensors-thinkspeak.service /etc/systemd/system/sensors-thinkspeak.service
 
 # Inject the sensor data into the PiKVM webUI
-ins ./webui/sensors.js /etc/kvmd/sensors.js
+ins ./other/sensors.js /etc/kvmd/sensors.js
 ins ./other/loc-sensors.conf /etc/kvmd/nginx/loc-sensors.conf
 ins ./other/kvmd.ctx-server.conf /etc/kvmd/nginx/kvmd.ctx-server.conf
 
@@ -49,9 +49,9 @@ else
   echo "[+] Started edge ai training"
   echo "[+] Collecting samples"
   for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo -ne "    $i/60\r" >&2; sleep 1; done > sensors-samples.json
-  cp sensors-samples.json training/sensors-samples.json
+  cp sensors-samples.json other/sensors-samples.json
   echo "[+] Training model"
-  python3 ./training/training.py
+  python3 ./other/training.py
   ins sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
 fi
 
