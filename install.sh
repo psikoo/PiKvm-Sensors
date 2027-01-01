@@ -70,5 +70,7 @@ systemctl enable sensors-api.service
 systemctl restart sensors-api.service
 systemctl enable sensors-ai.service
 systemctl restart sensors-ai.service
+systemctl enable sensors-thinkspeak.service
+systemctl restart sensors-thinkspeak.service
 systemctl reload kvmd-nginx.service
 echo "[+] Done!"
