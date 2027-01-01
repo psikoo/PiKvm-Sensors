@@ -6,7 +6,7 @@ FEATURES = ["temperature", "humidity", "button", "potenciometer"]
 WINDOW = 12
 
 rows = []
-with open("sensor_samples.json", "r", encoding="utf-8") as f:
+with open("sensors-samples.json", "r", encoding="utf-8") as f:
     for line in f:
         line = line.strip()
         if not line:
@@ -42,7 +42,7 @@ threshold = float(np.quantile(mse, 0.995) * 1.5)
 
 converter = tf.lite.TFLiteConverter.from_keras_model(model)
 tflite_model = converter.convert()
-with open("sensor_autoencoder.tflite", "wb") as f:
+with open("sensors-autoencoder.tflite", "wb") as f:
     f.write(tflite_model)
 
 print("scaler_mean:", mean.tolist())
