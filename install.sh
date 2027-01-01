@@ -43,7 +43,7 @@ if [ -f "/etc/kvmd/sensors-autoencoder.tflite" ]; then
 else
   echo "[+] Started edge ai training"
   echo "[+] Collecting samples"
-  for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo -ne "    $i/60" >&2; sleep 1; done > sensors-samples.json
+  for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo -ne "    $i/60\r" >&2; sleep 1; done > sensors-samples.json
   cp sensors-samples.json training/sensors-samples.json
   echo "[+] Training model"
   python3 ./training/training.py
