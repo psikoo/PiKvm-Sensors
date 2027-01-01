@@ -47,12 +47,12 @@ else
   cp sensors-samples.json training/sensors-samples.json
   echo "[+] Training model"
   python3 ./training/training.py
-  cp ./training/sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
+  cp sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
   chmod 644 /etc/kvmd/sensors-autoencoder.tflite
 fi
 
 # Rules for the edge ai detection and action
-install -D -o root -g root -m 644 ./training/sensors-rules.json /etc/kvmd/sensors-rules.json
+install -D -o root -g root -m 644 sensors-rules.json /etc/kvmd/sensors-rules.json
 echo "[+] Installed /etc/kvmd/sensors-rules.json"
 
 # Enable and restart services
