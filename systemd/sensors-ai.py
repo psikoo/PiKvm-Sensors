@@ -50,8 +50,10 @@ def score_window(interpreter, window_np):
     interpreter.invoke()
     recon = interpreter.get_tensor(out_detail["index"]).reshape(window_np.shape)
 
-    # Mean squared reconstruction error across the window
-    return float(np.mean((window_np.astype(np.float32) - recon.astype(np.float32)) ** 2))
+    err_sq = (window_np.astype(np.float32) - recon.astype(np.float32)) ** 2
+    per_sensor = np.mean(err_sq, axis=0)
+    total = float(np.mean(per_sensor))
+    return total, per_sensor
 
 def main():
     interpreter = None
@@ -83,12 +85,13 @@ def main():
                 time.sleep(cfg["model"]["poll_interval"])
                 continue
             # Score current window
-            score = score_window(interpreter, np.stack(list(window), axis=0))
+            score, per_sensor = score_window(interpreter, np.stack(list(window), axis=0))
             if score >= cfg["model"]["anomaly_threshold"]:
                 anomaly_hits += 1
             else:
                 anomaly_hits = 0
-            print(f"score={score:.4f} hits={anomaly_hits}/{cfg["model"]["consecutive_hits"]}", flush=True)
+            breakdown = ", ".join(f"{name}={val:.4f}" for name, val in zip(cfg["sensors"], per_sensor))
+            print(f"score={score:.4f} [{breakdown}] hits={anomaly_hits}/{cfg["model"]["consecutive_hits"]}", flush=True)
 
             if anomaly_hits >= cfg["model"]["consecutive_hits"] and (now - last_fired) >= cfg["model"]["cooldown"]:
                 if not cfg["shutdown"]["enabled"]:
