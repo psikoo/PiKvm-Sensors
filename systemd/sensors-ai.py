@@ -92,7 +92,7 @@ def main():
                 anomaly_hits = 0
             breakdown = ", ".join(f"{name}={val:.4f}" for name, val in zip(cfg["sensors"], per_sensor))
             print(f"score={score:.4f} [{breakdown}] hits={anomaly_hits}/{cfg["model"]["consecutive_hits"]}", flush=True)
-
+            # Shutdown if enabled, not on cooldown and 3 anomalies are hit
             if anomaly_hits >= cfg["model"]["consecutive_hits"] and (now - last_fired) >= cfg["model"]["cooldown"]:
                 if not cfg["shutdown"]["enabled"]:
                     print("> 3 anomaly hits in a row. Shutdow is disabled", flush=True)
