@@ -52,12 +52,12 @@ std_floored = np.maximum(np.asarray(std), np.array([20.0, 50.0, 0.0, 0.0]))
 config = {
     "sensors": FEATURES,
     "model": {
-        "path": "/etc/kvmd/"+OUTPUT,
+        "path": "/etc/kvmd/" + OUTPUT,
         "threads": 2,
-        "window_size": WINDOW,
+        "window_size": int(WINDOW),
         "scaler_mean": mean.tolist(),
-        "scaler_std": std_floored,
-        "anomaly_threshold": max(round(threshold, 4), 50),
+        "scaler_std": std_floored.tolist(),
+        "anomaly_threshold": float(max(round(float(threshold), 4), 50)),
         "poll_interval": 5,
         "consecutive_hits": 3,
         "cooldown": 240,
