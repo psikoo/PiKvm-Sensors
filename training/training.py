@@ -24,7 +24,7 @@ Xnormalized = (X - mean) / std
 
 # BGroup into windows
 n_windows = len(Xnormalized) - WINDOW + 1
-windows = [Xnormalized[start : start + WINDOW] for start in range(n_windows)]
+windows = np.array([Xnormalized[start : start + WINDOW] for start in range(n_windows)])
 
 # Autoencoder model
 inp = tf.keras.Input(shape=(WINDOW, len(FEATURES)))

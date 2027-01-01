@@ -29,6 +29,12 @@ echo "[+] Installed /opt/sensors/sensors-ai.py"
 install -D -o root -g root -m 644 ./systemd/sensors-ai.service /etc/systemd/system/sensors-ai.service
 echo "[+] Installed /etc/systemd/system/sensors-ai.service"
 
+# Create a service for uploading the data to thinkspeak
+install -D -o root -g root -m 644 ./systemd/sensors-thinkspeak.py /opt/sensors/sensors-thinkspeak.py
+echo "[+] Installed /opt/sensors/sensors-thinkspeak.py"
+install -D -o root -g root -m 644 ./systemd/sensors-thinkspeak.service /etc/systemd/system/sensors-thinkspeak.service
+echo "[+] Installed /etc/systemd/system/sensors-thinkspeak.service"
+
 # Inject the sensor data into the PiKVM webUI
 install -D -o root -g root -m 644 ./webui/sensors.js /etc/kvmd/sensors.js
 echo "[+] Installed /etc/kvmd/sensors.js"
