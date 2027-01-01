@@ -1,156 +1,113 @@
 import json
-import math
 import os
 import ssl
 import time
 import urllib.parse
 import urllib.request
+import numpy as np
+from collections import deque
+from ai_edge_litert.interpreter import Interpreter
 
 CONFIG_PATH = "/etc/kvmd/sensors-rules.json"
 KVMD_USER = os.environ.get("KVMD_USER")
 KVMD_PASS = os.environ.get("KVMD_PASS")
 
-
 def request(url, method):
-    req = urllib.request.Request(url, method=method, data=b"" if method == "POST" else None)
-    if KVMD_USER:
-        req.add_header("X-KVMD-User", KVMD_USER)
-        req.add_header("X-KVMD-Passwd", KVMD_PASS)
-    with urllib.request.urlopen(req, context=ssl._create_unverified_context(), timeout=10) as resp:
+    req = urllib.request.Request(url, method=method, data="" if method == "POST" else None)
+    req.add_header("X-KVMD-User", KVMD_USER)
+    req.add_header("X-KVMD-Passwd", KVMD_PASS)
+    with urllib.request.urlopen(req, context=ssl._create_unverified_context()) as resp:
         return resp.status, resp.read().decode("utf-8", "replace")
 
-
 def fetch_sensors():
-    status, body = request("https://127.0.0.1/api/custom/sensors", method="GET")
+    status, body = request("`https://127.0.0.1/api/custom/sensors`", method="GET")
     if status != 200:
         raise RuntimeError(f"sensors HTTP {status}")
-    payload = json.loads(body)
-    if isinstance(payload, dict) and payload.get("stale"):
-        raise RuntimeError(f"sensors stale (age_s={payload.get('age_s')})")
-    data = payload.get("data") if isinstance(payload, dict) and "data" in payload else payload
-    if not isinstance(data, dict):
-        raise RuntimeError("invalid sensor payload")
-    return data
-
+    return json.loads(body).get("data")
 
 def is_pc_powered_on():
     status, body = request("https://127.0.0.1/api/atx", method="GET")
     if status != 200:
         raise RuntimeError(f"atx HTTP {status}")
-    payload = json.loads(body)
-    return bool(payload["result"]["leds"]["power"])
+    return bool(json.loads(body)["result"]["leds"]["power"])
 
-
-def trigger_shutdown(button="power", wait=True):
-    params = {"button": button}
-    if wait:
-        params["wait"] = "1"
-    qs = urllib.parse.urlencode(params)
+def trigger_shutdown(button, time):
+    qs = urllib.parse.urlencode({"button": button, "wait": time})
     status, _ = request(f"https://127.0.0.1/api/atx/click?{qs}", method="POST")
     return status
 
+def load_interpreter(path, threads):
+    interpreter = Interpreter(model_path=path, num_threads=threads)
+    interpreter.allocate_tensors()
+    return interpreter
 
-def fit_baseline(samples, min_std):
-    n = len(samples)
-    dims = len(samples[0])
-    means = [sum(s[i] for s in samples) / n for i in range(dims)]
-    stds = []
-    for i in range(dims):
-        var = sum((s[i] - means[i]) ** 2 for s in samples) / n
-        stds.append(max(math.sqrt(var), min_std[i]))
-    return means, stds
+def score_window(interpreter, window_np):
+    in_detail = interpreter.get_input_details()[0]
+    out_detail = interpreter.get_output_details()[0]
 
+    x = window_np.reshape(in_detail["shape"]).astype(in_detail["dtype"])
+    interpreter.set_tensor(in_detail["index"], x)
+    interpreter.invoke()
+    recon = interpreter.get_tensor(out_detail["index"]).reshape(window_np.shape)
+
+    # Mean squared reconstruction error across the window
+    return float(np.mean((window_np.astype(np.float32) - recon.astype(np.float32)) ** 2))
 
 def main():
-    hits = 0
-    last_fired = 0.0
-
-    print(f"Starting local AI", flush=True)
+    interpreter = None
+    loaded_model_path = None
+    window = None
+    anomaly_hits = 0
+    last_fired = 0
 
     while True:
+        now = time.time()
         try:
+            # Load config
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
                 cfg = json.load(f)
-
-            keys = cfg["sensors"]
-            poll_s = float(cfg.get("poll_interval_s", 5))
-            cal_cfg = cfg.get("calibration", {})
-            cal_seconds = float(cal_cfg.get("seconds", 60))
-            min_samples = int(cal_cfg.get("min_samples", 8))
-            min_std = cal_cfg.get("min_std", [0.5, 1.0, 0.25, 15.0])
-            z_threshold = float(cal_cfg.get("z_threshold", 4.0))
-            req_hits = int(cal_cfg.get("consecutive_hits", 3))
-            cooldown_s = float(cal_cfg.get("cooldown_s", 240))
-            s_cfg = cfg.get("shutdown", {})
-
-            samples = []
-            start = time.monotonic()
-            while (time.monotonic() - start) < cal_seconds:
-                try:
-                    data = fetch_sensors()
-                    vec = [float(data[k]) for k in keys]
-                    if all(math.isfinite(v) for v in vec):
-                        samples.append(vec)
-                except Exception as exc:
-                    print(f"cal wait: {exc}", flush=True)
-                time.sleep(poll_s)
-
-            if len(samples) < min_samples:
-                print(f"calibration incomplete ({len(samples)} samples); retrying", flush=True)
+            # Load model interpreter
+            model_path = cfg["model"]["path"]
+            model_threads = cfg["model"]["threads"]
+            window_size = cfg["model"]["window_size"]
+            if interpreter is None or loaded_model_path != model_path:
+                interpreter = load_interpreter(model_path, model_threads)
+                loaded_model_path = model_path
+                window = deque(maxlen=window_size)
+                anomaly_hits = 0
+            # Get sensor data and apend to window after normalizing
+            sensors_data = fetch_sensors()
+            sample = np.array([float(sensors_data[k]) for k in cfg["sensors"]], dtype=np.float32)
+            window.append((sample - cfg["model"]["scaler_mean"]) / cfg["model"]["scaler_std"])
+            if len(window) < window_size:
+                time.sleep(cfg["model"]["poll_interval"])
                 continue
+            # Score current window
+            score = score_window(interpreter, np.stack(list(window), axis=0))
+            if score >= cfg["model"]["anomaly_threshold"]:
+                anomaly_hits += 1
+            else:
+                anomaly_hits = 0
+            print(f"score={score:.4f} hits={anomaly_hits}/{cfg["model"]["consecutive_hits"]}", flush=True)
 
-            means, stds = fit_baseline(samples, min_std)
-            print(f"calibrated on {len(samples)} samples: means={means} stds={stds}", flush=True)
+            if anomaly_hits >= cfg["model"]["consecutive_hits"] and (now - last_fired) >= cfg["model"]["cooldown"]:
+                if not cfg["shutdown"]["enabled"]:
+                    print("> 3 anomaly hits in a row. Shutdow is disabled", flush=True)
+                    anomaly_hits = 0
+                elif cfg["shutdown"]["enabled"] and not is_pc_powered_on():
+                    print("> 3 anomaly hits in a row. Shutdow is enabled but pc is off", flush=True)
+                    anomaly_hits = 0
+                else:
+                    trigger_shutdown(cfg["shutdown"]["button"], cfg["shutdown"]["time"])
+                    anomaly_hits = 0
+                    last_fired = now
+                    print("> 3 anomaly hits in a row. Shutdow is enabled and pc is on", flush=True)
+                    print("> SHUTDOWN TRIGGERED", flush=True)
 
-            # Monitor until config changes (simple re-read each tick)
-            while True:
-                with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-                    cfg = json.load(f)
-                keys = cfg["sensors"]
-                poll_s = float(cfg.get("poll_interval_s", 5))
-                cal_cfg = cfg.get("calibration", {})
-                z_threshold = float(cal_cfg.get("z_threshold", 4.0))
-                req_hits = int(cal_cfg.get("consecutive_hits", 3))
-                cooldown_s = float(cal_cfg.get("cooldown_s", 240))
-                s_cfg = cfg.get("shutdown", {})
-
-                try:
-                    data = fetch_sensors()
-                    vec = [float(data[k]) for k in keys]
-                    z_scores = [abs(vec[i] - means[i]) / stds[i] for i in range(len(keys))]
-                    max_z = max(z_scores)
-
-                    if max_z >= z_threshold:
-                        hits += 1
-                    else:
-                        hits = 0
-
-                    print(f"max_z={max_z:.2f} hits={hits}/{req_hits}", flush=True)
-
-                    now = time.time()
-                    if hits >= req_hits and (now - last_fired) >= cooldown_s:
-                        if not s_cfg.get("enabled", False):
-                            print("anomaly detected; shutdown.enabled=false (dry-run)", flush=True)
-                            hits = 0
-                        elif s_cfg.get("require_power_led", True) and not is_pc_powered_on():
-                            print("anomaly detected; PC already off (leds.power=false)", flush=True)
-                            hits = 0
-                        else:
-                            status = trigger_shutdown(
-                                button=s_cfg.get("button", "power"),
-                                wait=bool(s_cfg.get("wait", True)),
-                            )
-                            last_fired = now
-                            hits = 0
-                            print(f"shutdown triggered (max_z={max_z:.2f}, http={status})", flush=True)
-                except Exception as exc:
-                    print(f"monitor error: {exc}", flush=True)
-
-                time.sleep(poll_s)
         except Exception as exc:
-            print(f"fatal loop error: {exc}", flush=True)
-            time.sleep(5)
+            print(f"error: {exc}", flush=True)
 
+        time.sleep(cfg["model"]["poll_interval"])
 
 if __name__ == "__main__":
     main()

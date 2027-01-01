@@ -29,10 +29,6 @@ echo "[+] Installed /opt/sensors/sensors-ai.py"
 install -D -o root -g root -m 644 ./systemd/sensors-ai.service /etc/systemd/system/sensors-ai.service
 echo "[+] Installed /etc/systemd/system/sensors-ai.service"
 
-# Rules for the edge ai detection and action
-install -D -o root -g root -m 644 ./systemd/sensors-rules.json /etc/kvmd/sensors-rules.json
-echo "[+] Installed /etc/kvmd/sensors-rules.json"
-
 # Inject the sensor data into the PiKVM webUI
 install -D -o root -g root -m 644 ./webui/sensors.js /etc/kvmd/sensors.js
 echo "[+] Installed /etc/kvmd/sensors.js"
@@ -46,14 +42,18 @@ if [ -f "/etc/kvmd/sensors-autoencoder.tflite" ]; then
   echo "[+] No training needed"
 else
   echo "[+] Started edge ai training"
-  # echo "[+] Collecting samples"
-  # for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo "    $i/60" >&2; sleep 1; done > sensors-samples.json
-  # cp sensors-samples.json training/sensors-samples.json
-  # echo "[+] Training model"
-  # python3 training.py
-  # cp sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
-  # chmod 644 /etc/kvmd/sensors-autoencoder.tflite
+  echo "[+] Collecting samples"
+  for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo "    $i/60" >&2; sleep 1; done > sensors-samples.json
+  cp sensors-samples.json training/sensors-samples.json
+  echo "[+] Training model"
+  python3 training.py
+  cp sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
+  chmod 644 /etc/kvmd/sensors-autoencoder.tflite
 fi
+
+# Rules for the edge ai detection and action
+install -D -o root -g root -m 644 ./training/sensors-rules.json /etc/kvmd/sensors-rules.json
+echo "[+] Installed /etc/kvmd/sensors-rules.json"
 
 # Enable and restart services
 echo "[+] Restarting services"

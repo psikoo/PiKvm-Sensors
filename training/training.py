@@ -1,9 +1,11 @@
 import json
 import numpy as np
 import tensorflow as tf
+from pathlib import Path
 
 FEATURES = ["temperature", "humidity", "button", "potenciometer"]
-WINDOW = 12
+WINDOW = 10
+OUTPUT = "sensors-autoencoder.tflite"
 
 rows = []
 with open("sensors-samples.json", "r", encoding="utf-8") as f:
@@ -42,9 +44,26 @@ threshold = float(np.quantile(mse, 0.995) * 1.5)
 
 converter = tf.lite.TFLiteConverter.from_keras_model(model)
 tflite_model = converter.convert()
-with open("sensors-autoencoder.tflite", "wb") as f:
+with open(OUTPUT, "wb") as f:
     f.write(tflite_model)
 
-print("scaler_mean:", mean.tolist())
-print("scaler_std:", std.tolist())
-print("suggested anomaly_threshold:", round(threshold, 4))
+config = {
+    "sensors": FEATURES,
+    "model": {
+        "path": "/etc/kvmd/"+OUTPUT,
+        "threads": 2,
+        "window_size": WINDOW,
+        "scaler_mean": mean.tolist(),
+        "scaler_std": std.tolist(),
+        "anomaly_threshold": round(threshold, 4),
+        "poll_interval": 5,
+        "consecutive_hits": 3,
+        "cooldown": 240,
+    },
+    "shutdown": {
+        "enabled": False,
+        "button": "power",
+        "time": 1,
+    },
+}
+Path("sensors-rules.json").write_text(json.dumps(config), encoding="utf-8")
