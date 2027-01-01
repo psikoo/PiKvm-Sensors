@@ -46,8 +46,8 @@ else
   for i in $(seq 1 60); do cat /run/arduino-sensors.json; echo ""; echo -ne "    $i/60" >&2; sleep 1; done > sensors-samples.json
   cp sensors-samples.json training/sensors-samples.json
   echo "[+] Training model"
-  python3 training.py
-  cp sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
+  python3 ./training/training.py
+  cp ./training/sensors-autoencoder.tflite /etc/kvmd/sensors-autoencoder.tflite
   chmod 644 /etc/kvmd/sensors-autoencoder.tflite
 fi
 
