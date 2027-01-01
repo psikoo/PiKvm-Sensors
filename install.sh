@@ -7,9 +7,13 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 echo "[+] Running as root"
 
+ins() {
+  install -D -o root -g root -m 644 "$1" "$2"
+  echo "[+] Installed " "$2"
+}
+
 # Install udev rule for sensors connected to usb
-install -D -o root -g root -m 644 ./other/99-sensors.rules /etc/udev/rules.d/99-sensors.rules
-echo "[+] Installed /etc/udev/rules.d/99-sensors.rules"
+ins ./other/99-sensors.rules /etc/udev/rules.d/99-sensors.rules
 
 # Create a service for reading the usb
 install -D -o root -g root -m 644 ./systemd/sensors-reader.py /opt/sensors/sensors-reader.py
