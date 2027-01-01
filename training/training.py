@@ -66,4 +66,4 @@ config = {
         "time": 1,
     },
 }
-Path("sensors-rules.json").write_text(json.dumps(config), encoding="utf-8")
+Path("sensors-rules.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
