@@ -20,20 +20,20 @@ def request(url, method):
         return resp.status, resp.read().decode("utf-8", "replace")
 
 def fetch_sensors():
-    status, body = request("`https://127.0.0.1/api/custom/sensors`", method="GET")
+    status, body = request("http://127.0.0.1/api/custom/sensors", method="GET")
     if status != 200:
         raise RuntimeError(f"sensors HTTP {status}")
     return json.loads(body).get("data")
 
 def is_pc_powered_on():
-    status, body = request("https://127.0.0.1/api/atx", method="GET")
+    status, body = request("http://127.0.0.1/api/atx", method="GET")
     if status != 200:
         raise RuntimeError(f"atx HTTP {status}")
     return bool(json.loads(body)["result"]["leds"]["power"])
 
 def trigger_shutdown(button, time):
     qs = urllib.parse.urlencode({"button": button, "wait": time})
-    status, _ = request(f"https://127.0.0.1/api/atx/click?{qs}", method="POST")
+    status, _ = request(f"http://127.0.0.1/api/atx/click?{qs}", method="POST")
     return status
 
 def load_interpreter(path, threads):
