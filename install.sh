@@ -2,7 +2,7 @@
 
 # Check for root
 if [ "$(id -u)" -ne 0 ]; then
-  echo "Run as root: sudo $0 [src] [dest]" >&2
+  echo "Run as root" >&2
   exit 1
 fi
 echo "[+] Running as root"
