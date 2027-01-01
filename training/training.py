@@ -47,6 +47,8 @@ tflite_model = converter.convert()
 with open(OUTPUT, "wb") as f:
     f.write(tflite_model)
 
+std_floored = np.maximum(np.asarray(std), np.array([20.0, 50.0, 0.0, 0.0]))
+
 config = {
     "sensors": FEATURES,
     "model": {
@@ -54,7 +56,7 @@ config = {
         "threads": 2,
         "window_size": WINDOW,
         "scaler_mean": mean.tolist(),
-        "scaler_std": np.maximum(np.asarray(std), np.array([20.0, 50.0, 0.0, 0.0])),
+        "scaler_std": std_floored,
         "anomaly_threshold": max(round(threshold, 4), 50),
         "poll_interval": 5,
         "consecutive_hits": 3,
